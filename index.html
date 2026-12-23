@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iProno — IndiceProno</title>
+  <style>
+    :root {
+      --bg: #0c0d10; --surface: #14161c; --surface-2: #1b1e26;
+      --ink: #f4f5f7; --muted: #9aa1b2; --line: rgba(255, 255, 255, 0.09);
+      --gold: #d4a024; --gold-soft: rgba(212, 160, 36, 0.14);
+      --ok: #34d399; --warn: #fbbf24; --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #191c24 0%, var(--bg) 55%);
+      color: var(--ink); line-height: 1.55; padding-bottom: 72px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 18px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line);
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab, .btn, .input {
+      appearance: none; border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); padding: 9px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+    }
+    .tab, .btn { cursor: pointer; }
+    .input { border-radius: 12px; font-weight: 400; min-width: 180px; }
+    .tab.active { background: var(--gold); color: #0c0d10; border-color: var(--gold); }
+    .btn.gold { background: var(--gold); color: #0c0d10; border-color: var(--gold); }
+    .btn.ghost { background: transparent; }
+    .banner {
+      margin-top: 14px; padding: 10px 14px; border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.35); background: var(--gold-soft);
+      color: var(--warn); font-size: 13px; display: none;
+    }
+    .banner.live { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); color: var(--ok); }
+    .view { display: none; margin-top: 26px; }
+    .view.active { display: block; }
+    .hero {
+      background: linear-gradient(145deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px; margin-bottom: 20px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+      border-radius: 999px; background: var(--gold-soft); color: var(--gold);
+      font-size: 12px; font-weight: 600; margin-bottom: 12px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(23px, 4.3vw, 35px); line-height: 1.14; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: var(--muted); max-width: 66ch; font-size: 15px; }
+    .section-title { margin: 24px 0 12px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+    .card, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+    .card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .card.featured { border-color: rgba(212, 160, 36, 0.55); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+    .ad-card {
+      background: linear-gradient(120deg, rgba(212, 160, 36, 0.16), var(--surface-2));
+      border: 1px dashed rgba(212, 160, 36, 0.48); border-radius: 18px; padding: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .ticket-card {
+      background: linear-gradient(155deg, rgba(212, 160, 36, 0.1), var(--surface));
+      border: 1px solid rgba(212, 160, 36, 0.45); border-radius: 18px; padding: 22px;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .price { font-size: 25px; font-weight: 700; margin: 4px 0; }
+    .desc { color: var(--muted); font-size: 13.5px; margin: 0; }
+    .stack > * + * { margin-top: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .kpi-v { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px; }
+    .bar > i { display: block; height: 100%; background: var(--gold); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-block; }
+    .badge.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); }
+    .badge.warn { background: var(--gold-soft); color: var(--warn); }
+    .badge.err { background: rgba(248, 113, 113, 0.14); color: var(--err); }
+    details.panel { padding: 16px 20px; }
+    details summary { cursor: pointer; font-weight: 600; }
+    footer {
+      margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <svg viewBox="0 0 320 76" width="210" height="50" role="img" aria-label="indice prono" fill="none">
+        <rect x="6" y="14" width="154" height="52" rx="16" fill="#050507" stroke="rgba(255,255,255,0.14)" />
+        <rect x="148" y="10" width="166" height="52" rx="16" fill="#D4A024" />
+        <text x="83" y="48" text-anchor="middle" fill="#FFFFFF" font-style="italic" font-weight="600" font-size="30" font-family="Georgia, 'Times New Roman', serif">indice</text>
+        <text x="231" y="44" text-anchor="middle" fill="#FFFFFF" font-style="italic" font-weight="600" font-size="30" font-family="Georgia, 'Times New Roman', serif">prono</text>
+      </svg>
+
+      <nav>
+        <button class="tab active" data-view="home">Accueil</button>
+        <button class="tab" data-view="checkout">Commander</button>
+        <button class="tab" data-view="ledger">Preuves</button>
+        <button class="tab" data-view="account" id="accountTab">Compte</button>
+      </nav>
+    </header>
+
+    <div id="apiBanner" class="banner">Mode aperçu hors ligne : API /api/* non détectée.</div>
+
+    <!-- ONGLET 1 : ACCUEIL -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="pill">IndiceProno · Coupure stricte -1 h</div>
+        <h1>Tickets validés, performances suivies et règles claires avant chaque coup d'envoi.</h1>
+        <p>
+          Retrouvez nos indicateurs de performance, nos espaces partenaires et nos conditions
+          d'utilisation. Les taux s'alimentent automatiquement dès que des résultats réels sont publiés.
+        </p>
+      </div>
+
+      <div class="section-title">Performances globales (30 j)</div>
+      <div class="grid-3">
+        <div class="panel">
+          <div class="tag">Taux de validation</div>
+          <div id="homeRate" class="kpi-v" style="color:var(--muted)">—</div>
+          <p id="homeRateSub" class="desc">En attente du premier drop résolu.</p>
+        </div>
+        <div class="panel">
+          <div class="tag">Tickets résolus</div>
+          <div id="homeResolved" class="kpi-v" style="color:var(--gold)">0</div>
+          <p class="desc">Aucun chiffre fictif affiché au lancement.</p>
+        </div>
+        <div class="panel">
+          <div class="tag">Coupure unitaire</div>
+          <div class="kpi-v">-1 h</div>
+          <p class="desc">Clôture stricte une heure avant le match.</p>
+        </div>
+      </div>
+
+      <div class="section-title">Tickets validés avec succès</div>
+      <div id="homeWinnersEmpty" class="panel">
+        <p class="desc">Aucun ticket validé enregistré pour le moment. Les résultats apparaîtront ici dès la première clôture réelle.</p>
+      </div>
+      <div id="homeWinnersGrid" class="grid-3" style="display:none;"></div>
+
+      <div class="section-title">Espace publicitaire &amp; partenaires</div>
+      <div class="ad-card">
+        <div>
+          <div class="tag" style="color:var(--gold)">Sponsoring &amp; affichage</div>
+          <h3 style="margin:4px 0;">Emplacement partenaire disponible — iProno</h3>
+          <p class="desc">Visibilité ciblée auprès des lecteurs sportifs avant les drops hebdomadaires.</p>
+        </div>
+        <button class="btn gold" onclick="setView('home'); document.getElementById('contactBlock').scrollIntoView({behavior:'smooth'});">
+          Réserver cet espace
+        </button>
+      </div>
+
+      <div class="section-title">CGU &amp; contact</div>
+      <div class="grid-2" id="contactBlock">
+        <details class="panel" open>
+          <summary>Conditions Générales d'Utilisation (CGU)</summary>
+          <div class="stack" style="margin-top:12px;">
+            <p class="desc">
+              <strong>1. Objet :</strong> iProno (IndiceProno) édite des analyses et indices statistiques
+              sportifs à titre purement indicatif. La plateforme n'est ni un bookmaker ni un opérateur de
+              paris : elle n'encaisse pas de mises et ne garantit aucun résultat.
+            </p>
+            <p class="desc">
+              <strong>2. Accès &amp; majorité :</strong> L'accès aux offres est réservé aux personnes
+              majeures (18+). L'utilisateur demeure seul responsable de ses décisions, de ses paris et de
+              la gestion de son budget.
+            </p>
+            <p class="desc">
+              <strong>3. Offres, tarifs &amp; coupure :</strong> Les packs à l'unité (SIMPLE : 1 500 XOF,
+              SUPER : 2 500 XOF, LARGE : 3 000 XOF) ferment automatiquement <strong>1 heure avant le coup
+              d'envoi</strong> (GMT). Les abonnements (WEEK_PASS : 5 500 XOF sur 7 jours ; MONTH_PASS :
+              18 000 XOF sur 30 jours) courent à compter de la confirmation de règlement.
+            </p>
+            <p class="desc">
+              <strong>4. Coupure stricte &amp; absence de paiements tardifs :</strong> Les commandes de packs
+              à l'unité ne sont pas acceptées après la coupure (-1 h avant le coup d'envoi). Aucun paiement
+              tardif n'est validé ni converti en accès sur le match concerné.
+            </p>
+            <p class="desc">
+              <strong>5. Statistiques &amp; historique :</strong> Les taux de validation affichés reflètent
+              uniquement les résultats résolus enregistrés dans le système.
+            </p>
+            <p class="desc">
+              <strong>6. Contact &amp; réclamations :</strong> <span class="mono">contact@iprono.tg</span>.
+            </p>
+          </div>
+        </details>
+
+        <div class="panel stack">
+          <div class="tag">Adresse de contact</div>
+          <div class="mono">contact@iprono.tg</div>
+          <p class="desc">Support &amp; partenariats (fuseau GMT).</p>
+          <p class="desc">Les jeux d'argent comportent des risques : jouez avec mesure.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : COMMANDER -->
+    <section id="view-checkout" class="view">
+      <div class="hero">
+        <div class="pill">Boutique officielle · 5 offres</div>
+        <h1>Choisissez votre pack ou votre abonnement</h1>
+        <p>Crée une commande <span class="mono">pending</span> via <span class="mono">POST /api/orders/create</span> (session requise).</p>
+      </div>
+
+      <div class="grid-5" id="offersGrid">
+        <article class="card"><div><div class="tag">Pack · Drop</div><h3 style="margin:6px 0 2px;">SIMPLE</h3><div class="price">1 500 XOF</div><p class="desc">Sélection ciblée du drop. Coupure -1 h.</p></div><button class="btn" onclick="createOrder('SIMPLE')">Commander SIMPLE</button></article>
+        <article class="card featured"><div><div class="tag" style="color:var(--gold)">Pack · Recommandé</div><h3 style="margin:6px 0 2px;">SUPER</h3><div class="price">2 500 XOF</div><p class="desc">Croisement statistique du drop. Coupure -1 h.</p></div><button class="btn gold" onclick="createOrder('SUPER')">Commander SUPER</button></article>
+        <article class="card"><div><div class="tag">Pack · Drop</div><h3 style="margin:6px 0 2px;">LARGE</h3><div class="price">3 000 XOF</div><p class="desc">Couverture étendue du drop. Coupure -1 h.</p></div><button class="btn" onclick="createOrder('LARGE')">Commander LARGE</button></article>
+        <article class="card"><div><div class="tag">Abonnement · 7 j</div><h3 style="margin:6px 0 2px;">WEEK_PASS</h3><div class="price">5 500 XOF</div><p class="desc">Accès continu aux drops pendant 7 jours.</p></div><button class="btn" onclick="createOrder('WEEK_PASS')">Commander WEEK_PASS</button></article>
+        <article class="card featured"><div><div class="tag" style="color:var(--gold)">Abonnement · 30 j</div><h3 style="margin:6px 0 2px;">MONTH_PASS</h3><div class="price">18 000 XOF</div><p class="desc">Couverture mensuelle complète pendant 30 jours.</p></div><button class="btn gold" onclick="createOrder('MONTH_PASS')">Commander MONTH_PASS</button></article>
+      </div>
+
+      <div id="orderBox" class="panel stack" style="margin-top:22px; background:var(--surface-2); display:none;">
+        <div class="row" style="justify-content:space-between;"><h3 style="margin:0">Commande créée</h3><span id="orderStatus" class="badge warn">pending</span></div>
+        <div class="row" style="gap:24px;">
+          <div>Offre : <strong id="orderOffer" class="mono"></strong></div>
+          <div>Référence : <strong id="orderRef" class="mono"></strong></div>
+          <div>Montant : <strong id="orderAmount"></strong> XOF</div>
+          <div>Validité : <strong id="orderValidity"></strong></div>
+        </div>
+        <p class="desc">La confirmation finale passe exclusivement par le webhook HMAC signé de la passerelle.</p>
+      </div>
+
+      <div class="panel stack" style="margin-top:22px;">
+        <div class="row" style="justify-content:space-between;"><h2 style="margin:0">Lire mon ticket</h2><span id="accessBadge" class="badge warn">Verrouillé</span></div>
+        <div class="row">
+          <input id="accessDropCode" class="input" placeholder="Code du drop (ex. IP-420)" />
+          <input id="accessOrderRef" class="input" placeholder="Référence (ex. ord_ip_...)" />
+          <button id="fetchTicketBtn" class="btn gold" type="button">Afficher</button>
+        </div>
+        <div id="accessFeedback" class="desc"></div>
+        <div id="ticketCard" class="ticket-card stack" style="display:none;">
+          <div class="row" style="justify-content:space-between;"><span id="ticketOffer" class="tag" style="color:var(--gold)"></span><span id="ticketStatus" class="badge ok"></span></div>
+          <h3 id="ticketCode" style="margin:4px 0 0;"></h3>
+          <p id="ticketSummary" style="margin:0;"></p>
+          <div class="meta-grid">
+            <div><div class="tag">Cote</div><div id="ticketOdds" class="mono"></div></div>
+            <div><div class="tag">Coupure UTC</div><div id="ticketCutoff" class="mono"></div></div>
+            <div><div class="tag">Coup d'envoi UTC</div><div id="ticketKickoff" class="mono"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : PREUVES -->
+    <section id="view-ledger" class="view stack">
+      <div class="hero">
+        <div class="pill">Statistiques par offre</div>
+        <h1>Statistiques de validation de chaque pack et pass</h1>
+        <p>Taux calculés uniquement sur les résultats réels enregistrés via <span class="mono">/api/stats</span>.</p>
+      </div>
+      <div class="grid-5" id="offerStatsGrid"></div>
+      <div class="panel stack">
+        <h2 style="margin:0">Historique des validations de tickets</h2>
+        <div id="historyEmpty" class="desc">Aucune validation enregistrée pour le moment.</div>
+        <div id="historyTableWrap" style="overflow-x:auto; display:none;">
+          <table><thead><tr><th>Ticket</th><th>Offre</th><th>Détail</th><th>État</th></tr></thead><tbody id="historyBody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : COMPTE -->
+    <section id="view-account" class="view stack">
+      <div class="hero"><div class="pill">Espace membre</div><h1>Compte iProno</h1></div>
+      <div id="accountLoggedOut" class="grid-2">
+        <div class="panel stack"><h2 style="margin:0">Connexion</h2><input id="loginEmail" class="input" type="email" placeholder="E-mail" /><input id="loginPassword" class="input" type="password" placeholder="Mot de passe" /><button id="loginSubmitBtn" class="btn gold" type="button">Connexion</button></div>
+        <div class="panel stack"><h2 style="margin:0">Inscription</h2><input id="regEmail" class="input" type="email" placeholder="E-mail" /><input id="regPassword" class="input" type="password" placeholder="Mot de passe (8+ car.)" /><button id="regSubmitBtn" class="btn" type="button">Créer un compte</button></div>
+      </div>
+      <div id="accountLoggedIn" class="panel stack" style="display:none;">
+        <div class="row" style="justify-content:space-between;"><h2 id="accountEmail" style="margin:0"></h2><button id="logoutBtn" class="btn ghost" type="button">Déconnexion</button></div>
+        <div id="accountPasses" class="desc">Aucun pass actif.</div>
+      </div>
+      <div id="accountFeedback" class="desc"></div>
+    </section>
+
+    <footer>
+      <span>iProno (IndiceProno) · contact@iprono.tg</span>
+      <span>CGU applicables · Jouez avec mesure</span>
+    </footer>
+  </div>
+
+  <script>
+    const OFFERS = {
+      SIMPLE:     { price: 1500,  validity: "Drop en cours (-1 h)",        won: 0, resolved: 0 },
+      SUPER:      { price: 2500,  validity: "Drop en cours (-1 h)",        won: 0, resolved: 0 },
+      LARGE:      { price: 3000,  validity: "Drop en cours (-1 h)",        won: 0, resolved: 0 },
+      WEEK_PASS:  { price: 5500,  validity: "7 jours après confirmation",  won: 0, resolved: 0 },
+      MONTH_PASS: { price: 18000, validity: "30 jours après confirmation", won: 0, resolved: 0 },
+    };
+
+    const state = { order: null, payments: [], results: [], user: null, passes: [] };
+
+    function setApiBanner(mode) {
+      const b = document.getElementById("apiBanner");
+      b.style.display = "block";
+      if (mode === "live") { b.className = "banner live"; b.textContent = "Connecté à l'API /api/* (PostgreSQL actif)."; }
+      else { b.className = "banner"; b.textContent = "Mode aperçu hors ligne : API /api/* non détectée. Les commandes affichées ici ne créent pas de ligne PostgreSQL."; }
+    }
+
+    function setView(name) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
+      if (name === "home") renderHomeStats();
+      if (name === "ledger") renderLedger();
+    }
+    document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
+
+    function formatUtc(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    }
+
+    function renderAccountUi() {
+      const out = document.getElementById("accountLoggedOut"), inn = document.getElementById("accountLoggedIn"), tab = document.getElementById("accountTab");
+      if (state.user) {
+        out.style.display = "none"; inn.style.display = "block";
+        document.getElementById("accountEmail").textContent = state.user.email;
+        tab.textContent = "Compte · Actif";
+        document.getElementById("accountPasses").innerHTML = state.passes.length
+          ? state.passes.map((p) => `<div class="mono">${p.offer_code} · ${p.order_ref} · ${formatUtc(p.valid_until)}</div>`).join("")
+          : "Aucun pass actif.";
+      } else { out.style.display = "grid"; inn.style.display = "none"; tab.textContent = "Compte"; }
+    }
+
+    async function hydrateSession() {
+      try {
+        const r = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        state.user = d.authenticated ? d.user : null;
+        state.passes = d.passes || [];
+        renderAccountUi();
+      } catch {}
+    }
+
+    async function submitAuth(url, email, password) {
+      const fb = document.getElementById("accountFeedback");
+      try {
+        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+        const d = await r.json().catch(() => ({}));
+        fb.textContent = r.ok ? "Session mise à jour." : (d.error || `Erreur (${r.status})`);
+        fb.style.color = r.ok ? "var(--ok)" : "var(--err)";
+        if (r.ok) await hydrateSession();
+      } catch { fb.textContent = "Mode aperçu sans API."; fb.style.color = "var(--warn)"; }
+    }
+    document.getElementById("loginSubmitBtn").addEventListener("click", () => submitAuth("/api/auth/login", document.getElementById("loginEmail").value.trim(), document.getElementById("loginPassword").value));
+    document.getElementById("regSubmitBtn").addEventListener("click", () => submitAuth("/api/auth/register", document.getElementById("regEmail").value.trim(), document.getElementById("regPassword").value));
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+      state.user = null; state.passes = []; renderAccountUi();
+    });
+
+    async function createOrder(code) {
+      const offer = OFFERS[code];
+      if (!offer) return;
+      const dropCode = document.getElementById("accessDropCode").value.trim() || null;
+      try {
+        const r = await fetch("/api/orders/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerCode: code, dropCode }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { alert(d.error || "Commande refusée."); return; }
+        showOrder(d.order.offer_code, d.order.order_ref, d.order.amount_xof, offer.validity, d.order.status);
+      } catch {
+        const ref = "ord_ip_" + Math.random().toString(16).slice(2, 10);
+        showOrder(code, ref, offer.price, offer.validity, "pending (aperçu)");
+      }
+    }
+
+    function showOrder(code, ref, amount, validity, status) {
+      state.order = { order_ref: ref, pack_code: code, amount_xof: amount, validity };
+      document.getElementById("orderOffer").textContent = code;
+      document.getElementById("orderRef").textContent = ref;
+      document.getElementById("orderAmount").textContent = Number(amount).toLocaleString("fr-FR");
+      document.getElementById("orderValidity").textContent = validity;
+      const s = document.getElementById("orderStatus");
+      s.textContent = status;
+      s.className = "badge warn";
+      document.getElementById("accessOrderRef").value = ref;
+      const box = document.getElementById("orderBox");
+      box.style.display = "block";
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("fetchTicketBtn").addEventListener("click", async () => {
+      const code = document.getElementById("accessDropCode").value.trim(), ref = document.getElementById("accessOrderRef").value.trim();
+      const fb = document.getElementById("accessFeedback"), badge = document.getElementById("accessBadge"), card = document.getElementById("ticketCard");
+      if (!code) { fb.textContent = "Renseignez le code du drop."; return; }
+      try {
+        const r = await fetch(`/api/drops/${encodeURIComponent(code)}${ref ? `?orderRef=${encodeURIComponent(ref)}` : ""}`, { cache: "no-store" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.drop) { card.style.display = "none"; badge.textContent = "Refusé"; badge.className = "badge err"; fb.textContent = d.error || r.status; return; }
+        badge.textContent = "Débloqué"; badge.className = "badge ok"; fb.textContent = "Accès confirmé.";
+        document.getElementById("ticketOffer").textContent = d.drop.offer_code; document.getElementById("ticketCode").textContent = d.drop.code;
+        document.getElementById("ticketSummary").textContent = d.drop.summary; document.getElementById("ticketOdds").textContent = d.drop.odds ?? "—";
+        document.getElementById("ticketCutoff").textContent = formatUtc(d.drop.cutoff_utc); document.getElementById("ticketKickoff").textContent = formatUtc(d.drop.kickoff_utc);
+        document.getElementById("ticketStatus").textContent = d.drop.status; card.style.display = "block";
+      } catch { badge.textContent = "Hors ligne"; badge.className = "badge warn"; fb.textContent = "API non déployée."; }
+    });
+
+    function computeStats() {
+      const stats = {};
+      for (const [code, cfg] of Object.entries(OFFERS)) stats[code] = { won: cfg.won, resolved: cfg.resolved };
+      for (const r of state.results) {
+        if (!stats[r.pack]) continue;
+        stats[r.pack].resolved += 1;
+        if (r.status === "Validé") stats[r.pack].won += 1;
+      }
+      return stats;
+    }
+
+    function renderHomeStats() {
+      const stats = computeStats();
+      const totalWon = Object.values(stats).reduce((a, b) => a + b.won, 0);
+      const totalResolved = Object.values(stats).reduce((a, b) => a + b.resolved, 0);
+      const rateEl = document.getElementById("homeRate"), subEl = document.getElementById("homeRateSub"), resEl = document.getElementById("homeResolved");
+      resEl.textContent = String(totalResolved);
+      if (totalResolved === 0) { rateEl.textContent = "—"; rateEl.style.color = "var(--muted)"; subEl.textContent = "En attente du premier drop résolu."; }
+      else { const pct = ((totalWon / totalResolved) * 100).toFixed(1).replace(".", ","); rateEl.textContent = `${pct} %`; rateEl.style.color = "var(--ok)"; subEl.textContent = `${totalWon} validés sur ${totalResolved} résolus.`; }
+      const winners = state.results.filter((r) => r.status === "Validé").slice(0, 3);
+      const emptyBox = document.getElementById("homeWinnersEmpty"), grid = document.getElementById("homeWinnersGrid");
+      if (winners.length === 0) { emptyBox.style.display = "block"; grid.style.display = "none"; }
+      else { emptyBox.style.display = "none"; grid.style.display = "grid"; grid.innerHTML = winners.map((w) => `<article class="card"><div><span class="tag">${w.pack}</span><h3>${w.code}</h3><p class="desc">${w.summary}</p></div><span class="badge ok">Validé</span></article>`).join(""); }
+    }
+
+    function renderLedger() {
+      const stats = computeStats();
+      document.getElementById("offerStatsGrid").innerHTML = Object.entries(OFFERS).map(([code]) => {
+        const c = stats[code] || { won: 0, resolved: 0 };
+        const pct = c.resolved ? Math.round((c.won / c.resolved) * 100) : 0;
+        return `<div class="panel"><div class="tag">${code}</div><div class="kpi-v">${c.resolved ? pct + " %" : "—"}</div><div class="desc">${c.resolved ? `${c.won}/${c.resolved}` : "En attente"}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+      }).join("");
+      const empty = document.getElementById("historyEmpty"), wrap = document.getElementById("historyTableWrap");
+      if (!state.results.length) { empty.style.display = "block"; wrap.style.display = "none"; return; }
+      empty.style.display = "none"; wrap.style.display = "block";
+      document.getElementById("historyBody").innerHTML = state.results.map((r) => `<tr><td><strong>${r.code}</strong></td><td class="mono">${r.pack}</td><td>${r.summary}</td><td><span class="badge ok">${r.status}</span></td></tr>`).join("");
+    }
+
+    async function hydrateFromApi() {
+      try {
+        const r = await fetch("/api/stats", { cache: "no-store" });
+        if (!r.ok) { setApiBanner("preview"); return; }
+        const d = await r.json();
+        for (const row of d.offers || []) if (OFFERS[row.offer_code]) { OFFERS[row.offer_code].won = Number(row.won) || 0; OFFERS[row.offer_code].resolved = Number(row.resolved) || 0; }
+        state.results = (d.winners || []).map((w) => ({ code: w.code, pack: w.offer_code, summary: w.summary, status: "Validé" }));
+        setApiBanner("live");
+        renderHomeStats(); renderLedger();
+      } catch { setApiBanner("preview"); }
+    }
+
+    renderHomeStats(); hydrateSession(); hydrateFromApi();
+  </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+name: Build iProno Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "www/index.html"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java (JDK 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web directory with index.html
+        run: |
+          mkdir -p www
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          elif [ ! -f "www/index.html" ]; then
+            echo "Erreur : index.html introuvable à la racine ou dans www/"
+            exit 1
+          fi
+
+      - name: Initialize Capacitor project
+        run: |
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "iProno" "tg.iprono.app" --web-dir www
+
+      - name: Optional — point WebView to live HTTPS API origin
+        if: ${{ vars.IPRONO_SERVER_URL != '' }}
+        env:
+          IPRONO_SERVER_URL: ${{ vars.IPRONO_SERVER_URL }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+            cfg.server = { url: process.env.IPRONO_SERVER_URL, cleartext: false };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          '
+
+      - name: Add and sync Android platform
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iprono-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
